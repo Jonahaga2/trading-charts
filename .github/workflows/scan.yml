@@ -27,9 +27,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
 
@@ -62,4 +62,9 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add scan.json picks.json charts
           git commit -q -m "Dip scan $(date -u +%Y-%m-%d)"
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" scan-data
+          # Retry: a one-off network timeout here failed the Dec 18 dip scan.
+          for i in 1 2 3; do
+            timeout 120 git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" scan-data && exit 0
+            echo "push failed (try $i), retrying in 30s"; sleep 30
+          done
+          exit 1
